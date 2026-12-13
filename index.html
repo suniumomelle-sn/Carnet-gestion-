@@ -58,7 +58,10 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px}
 .chk input{width:auto}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row>*{min-width:0}
+input[type="date"]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;min-height:46px}
+
 .save{width:100%;margin-top:14px;font:inherit;font-weight:800;font-size:16px;padding:13px;border:0;border-radius:8px;background:var(--accent);color:var(--onaccent);cursor:pointer}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--in);outline-offset:2px}
 .msg{min-height:20px;font-size:14px;color:var(--out);margin:8px 0 0}
