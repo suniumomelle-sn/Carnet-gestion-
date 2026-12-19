@@ -96,6 +96,30 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .empty{color:var(--muted);margin:0}
 .note{font-size:13px;color:var(--muted);margin-top:4px}
 </style>
+<style>
+#sg{position:fixed;inset:0;z-index:99999;background:#f3f6f7;color:#1c2830;font-family:system-ui,-apple-system,sans-serif;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 40px);display:none}
+#sg *{box-sizing:border-box}
+.sg-box{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sg-h{font-size:28px;font-weight:800;letter-spacing:-.01em}
+.sg-t{font-size:22px;font-weight:800}
+.sg-s{font-size:16px;font-weight:800;margin-top:6px}
+.sg-p{margin:0;font-size:16px;line-height:1.4}
+.sg-small{margin:0;font-size:14px;color:#52606a}
+.sg-err{margin:0;font-size:16px;color:#a3263d;font-weight:600}
+.sg-ok{margin:0;font-size:16px;color:#2f6f5c;font-weight:600}
+.sg-n{font-size:18px;font-weight:800}
+.sg-l{font-size:15px;font-weight:600}
+#sg input,#sg select{width:100%;font-size:16px;padding:13px 14px;border:2px solid #d9dfe4;border-radius:12px;background:#fff;color:#1c2830;min-height:48px}
+#sg input[type=checkbox]{width:20px;min-height:20px;margin-right:8px;vertical-align:middle}
+.sg-b{font-size:16px;font-weight:700;padding:13px 16px;border-radius:12px;border:2px solid #1c2830;background:#fff;color:#1c2830;min-height:48px;cursor:pointer}
+.sg-b.sg-main{background:#1c2830;color:#fff}
+.sg-b:disabled{opacity:.6}
+.sg-c{background:#fff;border:2px solid #d9dfe4;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sg-bad{border-color:#a3263d}
+.sg-row{display:flex;gap:8px;flex-wrap:wrap}
+.sg-row .sg-b{flex:1 1 auto;padding:10px 12px;font-size:14px;min-height:44px}
+#sg-pill{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:9000;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid #d9dfe4;background:rgba(255,255,255,.92);color:#1c2830}
+</style>
 </head>
 <body>
 <div id="lock" hidden>
@@ -203,7 +227,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <button class="save" id="b-rest" type="button">Restaurer</button>
     <p class="msg" id="b-msg" role="status"></p>
   </section>
-  <p class="note">Les données restent sur cet appareil et ce navigateur. (v3 hors ligne)</p>
+  <p class="note">Les données restent sur cet appareil et ce navigateur. (v4 comptes)</p>
 </main>
 
 <script>
@@ -492,6 +516,129 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   $("profil").innerHTML = po; remplirCats();
   bâtir("creance"); bâtir("dette"); dessinerTabs(); dessiner();
 })();
+</script>
+<script>
+(function(){
+'use strict';
+var SB='https://qxlshbxzskdlcueokixn.supabase.co';
+var KEY='sb_publishable_CwbHvK7kV1PytpJilQSPHw_zxF49ogA';
+var LS='suniu_session',AC='suniu_access',DV='suniu_device',GRACE=7*864e5;
+var sess=null,isAdmin=false,info=null,root,pill;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+function dev(){var d=null;try{d=localStorage.getItem(DV);if(!d){d=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('d'+Date.now()+Math.random().toString(16).slice(2));localStorage.setItem(DV,d);}}catch(e){d='x'+Math.random().toString(16).slice(2);}return d;}
+function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'};if(!o.noauth&&sess)h.Authorization='Bearer '+sess.access_token;if(o.prefer)h.Prefer=o.prefer;
+return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('Erreur '+r.status));er.status=r.status;throw er;}return j;});});}
+function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||(Math.floor(Date.now()/1000)+(j.expires_in||3600)),user:{id:j.user.id,email:j.user.email}};lsSet(LS,sess);}
+function ensure(){if(!sess)return Promise.reject(new Error('Session absente'));if(sess.expires_at-60>Date.now()/1000)return Promise.resolve();
+return api('/auth/v1/token?grant_type=refresh_token',{method:'POST',noauth:true,body:{refresh_token:sess.refresh_token}}).then(setSess);}
+function el(t,a,k){var n=document.createElement(t);a=a||{};for(var x in a){if(x==='text')n.textContent=a[x];else if(x==='class')n.className=a[x];else if(x.slice(0,2)==='on')n[x]=a[x];else n.setAttribute(x,a[x]);}(k||[]).forEach(function(c){if(c)n.appendChild(c);});return n;}
+function show(nodes){root.textContent='';root.appendChild(el('div',{class:'sg-box'},nodes));root.style.display='block';pill.style.display='none';root.scrollTop=0;}
+function hide(){root.style.display='none';pill.style.display='block';}
+function head(){return el('div',{class:'sg-h',text:'SUNIU momelle'});}
+function p(t,c){return el('p',{class:c||'sg-p',text:t});}
+function btn(t,f,c){return el('button',{type:'button',class:'sg-b '+(c||''),text:t,onclick:f});}
+function errText(e){var m=e&&e.message||'Erreur';if(e instanceof TypeError||/Load failed|Failed to fetch|NetworkError/i.test(m))return 'Impossible de joindre le serveur. Vérifiez votre connexion internet et ouvrez le carnet par son adresse en ligne.';if(/Invalid login/i.test(m))return 'Email ou mot de passe incorrect.';if(/already|registered/i.test(m))return 'Cet email a déjà un compte.';return m;}
+function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(j<10?'0':'')+j;}
+function addMonths(d,n){var x=new Date(d.getTime());x.setMonth(x.getMonth()+n);return x;}
+function fr(s){if(!s)return 'sans date';var a=s.split('-');return a[2]+'/'+a[1]+'/'+a[0];}
+
+function login(msg){
+ var em=el('input',{type:'email',placeholder:'Email',autocomplete:'username',autocapitalize:'none'});
+ var pw=el('input',{type:'password',placeholder:'Mot de passe',autocomplete:'current-password'});
+ var go=btn('Se connecter',function(){
+  var e=em.value.trim(),w=pw.value;if(!e||!w){login('Entrez votre email et votre mot de passe.');return;}
+  go.disabled=true;go.textContent='Connexion…';
+  api('/auth/v1/token?grant_type=password',{method:'POST',noauth:true,body:{email:e,password:w}}).then(function(j){setSess(j);return check();}).catch(function(er){login(errText(er));});
+ },'sg-main');
+ show([head(),p('Connectez-vous pour utiliser votre carnet de gestion.'),msg?p(msg,'sg-err'):null,em,pw,go,p('Pas encore de compte ? Contactez SUNIU momelle.','sg-small')]);
+}
+function check(){
+ show([head(),p('Vérification de votre accès…')]);
+ return ensure().then(function(){return api('/rest/v1/admins?select=user_id');}).then(function(a){
+  isAdmin=!!(a&&a.length);
+  if(isAdmin){choose();return;}
+  return api('/rest/v1/rpc/check_access',{method:'POST',body:{p_device:dev()}}).then(function(r){
+   if(r&&r.ok){info=r;lsSet(AC,{until:Date.now()+GRACE,date_fin:r.date_fin||null,nom:r.nom||''});hide();}else blocked(r||{});
+  });
+ }).catch(function(e){
+  if(e&&(e.status===400||e.status===401||e.status===403)){lsDel(LS);sess=null;login('Votre session a expiré. Reconnectez-vous.');}
+  else offline();
+ });
+}
+function offline(){
+ var a=lsGet(AC);
+ if(a&&Date.now()<a.until&&(!a.date_fin||new Date(a.date_fin+'T23:59:59')>=new Date())){info={nom:a.nom,date_fin:a.date_fin,offline:true};hide();return;}
+ show([head(),p('Connexion internet requise pour vérifier votre accès.','sg-err'),btn('Réessayer',check,'sg-main'),btn('Se déconnecter',logout)]);
+}
+function blocked(r){
+ var m={coupure:r.message||'Le service est momentanément interrompu.',aucun_compte:'Aucun abonnement actif pour ce compte. Contactez SUNIU momelle.',suspendu:'Votre accès est suspendu. Contactez SUNIU momelle.',expire:'Votre abonnement s’est terminé le '+fr(r.date_fin)+'. Contactez SUNIU momelle pour le renouveler.',appareils:'Ce compte est déjà utilisé sur le nombre maximal d’appareils. Contactez SUNIU momelle.'};
+ show([head(),p(m[r.reason]||'Accès refusé. Contactez SUNIU momelle.','sg-err'),btn('Réessayer',check,'sg-main'),btn('Se déconnecter',logout)]);
+}
+function choose(){show([head(),p('Connecté en administrateur'+(sess?' : '+sess.user.email:'')+'.'),btn('Ouvrir le carnet',hide,'sg-main'),btn('Administration',function(){admin();}),btn('Se déconnecter',logout)]);}
+function account(){
+ var k=[head(),p(sess?sess.user.email:'Compte')];
+ if(info&&info.nom)k.push(p(info.nom+(info.offre?' · '+info.offre:'')));
+ if(info&&info.date_fin)k.push(p('Abonnement jusqu’au '+fr(info.date_fin)));
+ if(info&&info.offline)k.push(p('Mode hors ligne : l’accès sera revérifié à la prochaine connexion.','sg-small'));
+ if(info&&info.message)k.push(p(info.message,'sg-small'));
+ k.push(btn('Fermer',hide,'sg-main'));if(isAdmin)k.push(btn('Administration',function(){admin();}));k.push(btn('Se déconnecter',logout));show(k);
+}
+function logout(){lsDel(LS);lsDel(AC);sess=null;isAdmin=false;info=null;login();}
+function act(fn,okMsg){fn().then(function(){admin(okMsg||'Fait.');}).catch(function(e){admin(errText(e));});}
+function admin(msg){
+ show([head(),p('Chargement…')]);
+ Promise.all([api('/rest/v1/clients?select=*&order=created_at.desc'),api('/rest/v1/devices?select=user_id'),api('/rest/v1/reglages?id=eq.1&select=*')]).then(function(r){render(r[0]||[],r[1]||[],(r[2]||[])[0]||{coupure:false,message:''},msg);}).catch(function(e){show([head(),p(errText(e),'sg-err'),btn('Retour',choose)]);});
+}
+function render(cl,dv,rg,msg){
+ var today=iso(new Date()),n={};dv.forEach(function(d){n[d.user_id]=(n[d.user_id]||0)+1;});
+ var k=[head(),el('div',{class:'sg-t',text:'Administration'}),msg?p(msg,'sg-ok'):null,btn('Ouvrir le carnet',hide,'sg-main')];
+ var cb=el('input',{type:'checkbox',id:'sg-cp'});cb.checked=!!rg.coupure;
+ var ms=el('input',{type:'text',placeholder:'Message pour tous (facultatif)'});ms.value=rg.message||'';
+ k.push(el('div',{class:'sg-c'},[el('div',{class:'sg-s',text:'Interrupteur général'}),el('label',{class:'sg-l'},[cb,el('span',{text:' Couper l’accès à tous les clients'})]),ms,
+  btn('Enregistrer',function(){act(function(){return api('/rest/v1/reglages?id=eq.1',{method:'PATCH',prefer:'return=minimal',body:{coupure:cb.checked,message:ms.value}});},'Réglage enregistré.');})]));
+ var fe=el('input',{type:'email',placeholder:'Email du client',autocapitalize:'none'}),fn=el('input',{type:'text',placeholder:'Nom de la boutique ou du client'}),fp=el('input',{type:'text',placeholder:'Mot de passe temporaire (6 caractères minimum)',autocapitalize:'none'});
+ var fo=el('select',{},['Petit commerçant','Boutique','Entreprise'].map(function(o){return el('option',{value:o,text:o});}));
+ fo.value='Boutique';
+ var fm=el('input',{type:'number',min:'1',max:'24',value:'1',inputmode:'numeric'});
+ k.push(el('div',{class:'sg-c'},[el('div',{class:'sg-s',text:'Nouveau client'}),fe,fn,fp,el('label',{class:'sg-l',text:'Offre'}),fo,el('label',{class:'sg-l',text:'Durée en mois'}),fm,
+  btn('Créer le client',function(){createClient({email:fe.value.trim(),nom:fn.value.trim(),pw:fp.value,offre:fo.value,mois:Math.max(1,parseInt(fm.value,10)||1)});},'sg-main')]));
+ k.push(el('div',{class:'sg-s',text:'Clients ('+cl.length+')'}));
+ if(!cl.length)k.push(p('Aucun client pour le moment.','sg-small'));
+ cl.forEach(function(c){
+  var exp=c.date_fin&&c.date_fin<today,nb=n[c.id]||0;
+  var st=c.statut==='actif'?(exp?'expiré':'actif'):'suspendu';
+  k.push(el('div',{class:'sg-c'+(st==='actif'?'':' sg-bad')},[
+   el('div',{class:'sg-n',text:c.nom}),el('div',{class:'sg-small',text:c.email}),
+   el('div',{class:'sg-p',text:c.offre+' · '+st+' · fin : '+fr(c.date_fin)+' · appareils : '+nb+'/'+c.max_appareils}),
+   el('div',{class:'sg-row'},[
+    btn('+1 mois',function(){var b=(c.date_fin&&c.date_fin>today)?new Date(c.date_fin+'T12:00:00'):new Date();act(function(){return api('/rest/v1/clients?id=eq.'+encodeURIComponent(c.id),{method:'PATCH',prefer:'return=minimal',body:{date_fin:iso(addMonths(b,1)),statut:'actif'}});},'Abonnement prolongé.');}),
+    btn(c.statut==='actif'?'Suspendre':'Réactiver',function(){act(function(){return api('/rest/v1/clients?id=eq.'+encodeURIComponent(c.id),{method:'PATCH',prefer:'return=minimal',body:{statut:c.statut==='actif'?'suspendu':'actif'}});},c.statut==='actif'?'Client suspendu.':'Client réactivé.');}),
+    btn('Réinit. appareils',function(){act(function(){return api('/rest/v1/devices?user_id=eq.'+encodeURIComponent(c.id),{method:'DELETE',prefer:'return=minimal'});},'Appareils réinitialisés.');})])]));
+ });
+ k.push(btn('Retour',choose));
+ show(k);
+}
+function createClient(v){
+ if(!v.email||!v.nom||v.pw.length<6){admin('Remplissez l’email, le nom et un mot de passe d’au moins 6 caractères.');return;}
+ api('/auth/v1/signup',{method:'POST',noauth:true,body:{email:v.email,password:v.pw}}).then(function(j){
+  var u=(j&&j.user)||j,uid=u&&u.id;
+  if(!uid)throw new Error('Création impossible.');
+  if(u.identities&&!u.identities.length)throw new Error('Cet email a déjà un compte.');
+  return api('/rest/v1/clients',{method:'POST',prefer:'return=minimal',body:{id:uid,email:v.email,nom:v.nom,offre:v.offre,statut:'actif',date_fin:iso(addMonths(new Date(),v.mois))}});
+ }).then(function(){admin('Client créé. Donnez-lui son email et son mot de passe temporaire.');}).catch(function(e){admin(errText(e));});
+}
+function init(){
+ root=el('div',{id:'sg'});pill=el('button',{id:'sg-pill',type:'button',text:'Compte',onclick:account});pill.style.display='none';
+ document.body.appendChild(root);document.body.appendChild(pill);
+ sess=lsGet(LS);
+ if(sess)check();else login();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",function(){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}});}
